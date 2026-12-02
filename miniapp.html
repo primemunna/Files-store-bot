@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta http-equiv="Content-Language" content="en-US" />
+  <title>Watch & Earn — Files Store BoT</title>
+
+  <!-- Telegram WebApp SDK -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+  <!-- Monetag Telegram Mini App Ad SDK -->
+  <script src='//libtl.com/sdk.js' data-zone='10602180' data-sdk='show_10602180'></script>
+
+  <!-- Firebase Realtime Database SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body {
+      background: #0f172a;
+      color: #f8fafc;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 14px;
+    }
+
+    /* Top Bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+    }
+    .user-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      overflow: hidden;
+    }
+    .avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid #38bdf8;
+      background: #334155;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 16px;
+      color: #38bdf8;
+      flex-shrink: 0;
+    }
+    .user-meta {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .user-name {
+      font-size: 15px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .user-username {
+      font-size: 12px;
+      color: #38bdf8;
+      font-weight: 500;
+    }
+    .coin-badge {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #fff;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    /* Main Card */
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .title {
+      font-size: 20px;
+      font-weight: 800;
+      text-align: center;
+      margin-bottom: 6px;
+    }
+    .subtitle {
+      font-size: 13px;
+      color: #94a3b8;
+      text-align: center;
+      margin-bottom: 18px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .stat-box {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 12px;
+      text-align: center;
+    }
+    .stat-val {
+      font-size: 22px;
+      font-weight: 800;
+      color: #38bdf8;
+    }
+    .stat-label {
+      font-size: 11px;
+      color: #94a3b8;
+      margin-top: 3px;
+    }
+
+    /* 4-Step Progress Line Bar */
+    .progress-section {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 18px;
+    }
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    .line-bar-wrap {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .line-segment {
+      height: 12px;
+      border-radius: 999px;
+      background: #334155;
+      transition: background 0.35s ease, box-shadow 0.35s ease;
+    }
+    .line-segment.active {
+      background: linear-gradient(90deg, #22c55e, #4ade80);
+      box-shadow: 0 0 10px rgba(34, 197, 94, 0.55);
+    }
+    .progress-note {
+      font-size: 12px;
+      color: #94a3b8;
+      text-align: center;
+    }
+
+    /* Timer / Status Box */
+    .status-box {
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 14px;
+      padding: 14px;
+      text-align: center;
+      margin-bottom: 18px;
+      min-height: 76px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
+    .status-box.warn {
+      background: rgba(239, 68, 68, 0.12);
+      border-color: rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+    }
+    .status-box.success {
+      background: rgba(34, 197, 94, 0.12);
+      border-color: rgba(34, 197, 94, 0.4);
+      color: #86efac;
+    }
+    .timer-bar-bg {
+      width: 100%;
+      height: 8px;
+      background: #334155;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 10px;
+      display: none;
+    }
+    .timer-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #38bdf8, #818cf8);
+      transition: width 0.3s linear;
+    }
+
+    /* Buttons */
+    .btn {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 14px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.2s ease;
+      margin-bottom: 10px;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-watch {
+      background: linear-gradient(135deg, #3b82f6, #2563eb);
+      color: #fff;
+      box-shadow: 0 6px 18px rgba(37, 99, 235, 0.4);
+    }
+    .btn-bot {
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      color: #fff;
+      display: none;
+      box-shadow: 0 6px 18px rgba(22, 163, 74, 0.4);
+    }
+
+    .server-tag {
+      text-align: center;
+      font-size: 11px;
+      color: #64748b;
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Bar: Telegram User Photo & Username -->
+  <div class="topbar">
+    <div class="user-info">
+      <div id="avatarContainer" class="avatar">U</div>
+      <div class="user-meta">
+        <div id="userFullName" class="user-name">Telegram User</div>
+        <div id="userHandle" class="user-username">@username</div>
+      </div>
+    </div>
+    <div class="coin-badge">🪙 <span id="coinBalance">0</span> Coins</div>
+  </div>
+
+  <!-- Main Watch & Earn Card -->
+  <div class="card">
+    <div>
+      <div class="title">🎬 Watch & Earn Coins</div>
+      <div class="subtitle">Watch 4 Ads (15s each) to earn 1 Coin!</div>
+
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div id="totalAds" class="stat-val">0</div>
+          <div class="stat-label">Total Ads Watched</div>
+        </div>
+        <div class="stat-box">
+          <div id="totalEarned" class="stat-val">0</div>
+          <div class="stat-label">Coins Earned from Ads</div>
+        </div>
+      </div>
+
+      <!-- 4-Ad Progress Line Bar -->
+      <div class="progress-section">
+        <div class="progress-header">
+          <span>Ad Progress Bar</span>
+          <span id="progressLabel">0 / 4 Ads</span>
+        </div>
+        <div class="line-bar-wrap">
+          <div id="seg1" class="line-segment"></div>
+          <div id="seg2" class="line-segment"></div>
+          <div id="seg3" class="line-segment"></div>
+          <div id="seg4" class="line-segment"></div>
+        </div>
+        <div id="progressNote" class="progress-note">Watch 4 ads to fill the bar & claim 1 Coin in the bot!</div>
+      </div>
+
+      <!-- Watch Timer & Status -->
+      <div id="statusBox" class="status-box">
+        <div id="statusText">Click <b>Watch Ad Now</b> below and stay for at least <b>15 seconds</b>.</div>
+        <div id="timerBarBg" class="timer-bar-bg">
+          <div id="timerBarFill" class="timer-bar-fill"></div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <button id="watchBtn" class="btn btn-watch" onclick="startWatchAd()">▶️ Watch Ad Now</button>
+      <button id="goToBotBtn" class="btn btn-bot" onclick="goToBot()">🤖 Go to Bot</button>
+      <div class="server-tag">🇺🇸 Server Region: USA (en-US) • Min Watch Time: 15s</div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // FIREBASE CONFIGURATION
+    // ==========================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyCinJ9AjjQpkqGGCODGoVkzS5o820nszZ0",
+      authDomain: "bot-rocket.firebaseapp.com",
+      databaseURL: "https://bot-rocket-default-rtdb.firebaseio.com",
+      projectId: "bot-rocket",
+      storageBucket: "bot-rocket.firebasestorage.app",
+      messagingSenderId: "330551182733",
+      appId: "1:330551182733:web:650411eff174b6d99929c4"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    // ==========================================
+    // TELEGRAM MINI APP INITIALIZATION
+    // ==========================================
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const tgUser = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user : null;
+
+    const userId = String((tgUser && tgUser.id) || params.get("uid") || "guest");
+    const firstName = (tgUser && tgUser.first_name) ? tgUser.first_name : "User";
+    const lastName = (tgUser && tgUser.last_name) ? tgUser.last_name : "";
+    const fullName = `${firstName} ${lastName}`.trim();
+    const username = (tgUser && tgUser.username) ? tgUser.username : (params.get("uname") || "");
+    const photoUrl = (tgUser && tgUser.photo_url) ? tgUser.photo_url : "";
+
+    // Populate Top Bar
+    document.getElementById("userFullName").textContent = fullName || "Telegram User";
+    document.getElementById("userHandle").textContent = username ? `@${username}` : `ID: ${userId}`;
+
+    const avatarEl = document.getElementById("avatarContainer");
+    if (photoUrl) {
+      avatarEl.innerHTML = `<img src="${photoUrl}" alt="Profile" style="width:100%;height:100%;border-radius:50%;object-fit:cover;" />`;
+    } else {
+      avatarEl.textContent = (fullName[0] || "U").toUpperCase();
+    }
+
+    // ==========================================
+    // FIREBASE LIVE SYNC
+    // ==========================================
+    const watchRef = db.ref(`users/${userId}/watch_earn`);
+
+    function renderStats(data) {
+      const d = data || {};
+      const adsProgress = Number(d.ads_progress || 0);
+      const totalAds = Number(d.total_ads_watched || 0);
+      const totalEarned = Number(d.total_coins_earned || 0);
+      const coinBalance = Number(d.coin_balance || 0);
+
+      document.getElementById("totalAds").textContent = totalAds;
+      document.getElementById("totalEarned").textContent = totalEarned;
+      document.getElementById("coinBalance").textContent = coinBalance;
+
+      const filled = Math.min(adsProgress, 4);
+      document.getElementById("progressLabel").textContent = `${filled} / 4 Ads`;
+      for (let i = 1; i <= 4; i++) {
+        const seg = document.getElementById(`seg${i}`);
+        if (i <= filled) seg.classList.add("active");
+        else seg.classList.remove("active");
+      }
+
+      if (adsProgress >= 4) {
+        document.getElementById("progressNote").textContent = "✅ Bar full! Go to Bot and click Claim 1 Coin!";
+      } else {
+        document.getElementById("progressNote").textContent = `Watch ${4 - filled} more ad(s) to claim 1 Coin in the bot.`;
+      }
+    }
+
+    watchRef.on("value", (snapshot) => {
+      renderStats(snapshot.val());
+    });
+
+    // ==========================================
+    // 15-SECOND ANTI-EARLY-BACK AD WATCH LOGIC
+    // ==========================================
+    const MIN_WATCH_SECONDS = 15;
+    let isWatching = false;
+    let watchCancelled = false;
+    let countdownInterval = null;
+    let secondsElapsed = 0;
+    let adPromiseDone = false;
+
+    function setStatus(htmlText, mode = "") {
+      const box = document.getElementById("statusBox");
+      box.className = "status-box" + (mode ? ` ${mode}` : "");
+      document.getElementById("statusText").innerHTML = htmlText;
+    }
+
+    // Cancel count if user leaves / minimizes / switches away before 15s completes
+    document.addEventListener("visibilitychange", () => {
+      if (isWatching && document.visibilityState === "hidden" && secondsElapsed < MIN_WATCH_SECONDS) {
+        cancelEarlyWatch("You left before 15 seconds! Ad was NOT counted.");
+      }
+    });
+
+    window.addEventListener("pagehide", () => {
+      if (isWatching && secondsElapsed < MIN_WATCH_SECONDS) {
+        cancelEarlyWatch("Returned before 15 seconds! Ad was NOT counted.");
+      }
+    });
+
+    function cancelEarlyWatch(reason) {
+      isWatching = false;
+      watchCancelled = true;
+      if (countdownInterval) clearInterval(countdownInterval);
+      document.getElementById("timerBarBg").style.display = "none";
+      document.getElementById("watchBtn").disabled = false;
+      setStatus(`❌ ${reason}`, "warn");
+    }
+
+    function startWatchAd() {
+      if (isWatching) return;
+
+      isWatching = true;
+      watchCancelled = false;
+      secondsElapsed = 0;
+      adPromiseDone = false;
+
+      const watchBtn = document.getElementById("watchBtn");
+      const goToBotBtn = document.getElementById("goToBotBtn");
+      const timerBg = document.getElementById("timerBarBg");
+      const timerFill = document.getElementById("timerBarFill");
+
+      watchBtn.disabled = true;
+      goToBotBtn.style.display = "none";
+      timerBg.style.display = "block";
+      timerFill.style.width = "0%";
+
+      setStatus(`⏳ Watching ad... Stay for <b>${MIN_WATCH_SECONDS}s</b> (Leaving early will NOT count)`);
+
+      // Trigger Monetag Ad SDK (USA en-US locale hint)
+      try {
+        if (typeof window.show_10602180 === "function") {
+          Promise.resolve(window.show_10602180({ ymid: userId, requestVar: "US_EN" }))
+            .then(() => {
+              adPromiseDone = true;
+            })
+            .catch(() => {
+              adPromiseDone = true;
+            });
+        } else {
+          adPromiseDone = true;
+        }
+      } catch (err) {
+        adPromiseDone = true;
+      }
+
+      countdownInterval = setInterval(() => {
+        if (watchCancelled) {
+          clearInterval(countdownInterval);
+          return;
+        }
+
+        secondsElapsed += 1;
+        const pct = Math.min(100, Math.round((secondsElapsed / MIN_WATCH_SECONDS) * 100));
+        timerFill.style.width = `${pct}%`;
+
+        const remaining = Math.max(0, MIN_WATCH_SECONDS - secondsElapsed);
+        if (remaining > 0) {
+          setStatus(`⏳ Watching ad... <b>${remaining}s</b> remaining. Do not go back before 15s!`);
+        } else if (secondsElapsed >= MIN_WATCH_SECONDS && adPromiseDone) {
+          clearInterval(countdownInterval);
+          completeAdWatch();
+        } else {
+          setStatus(`⏳ Finishing ad verification... Please wait.`);
+        }
+      }, 1000);
+    }
+
+    function completeAdWatch() {
+      if (!isWatching || watchCancelled) return;
+      isWatching = false;
+
+      if (userId === "guest") {
+        setStatus("❌ Invalid Telegram user session. Please open from the bot.", "warn");
+        document.getElementById("watchBtn").disabled = false;
+        return;
+      }
+
+      // Record +1 ad watch in Firebase RTDB
+      watchRef.transaction((current) => {
+        const cur = current || {};
+        return {
+          ads_progress: Number(cur.ads_progress || 0) + 1,
+          total_ads_watched: Number(cur.total_ads_watched || 0) + 1,
+          total_coins_earned: Number(cur.total_coins_earned || 0),
+          coin_balance: Number(cur.coin_balance || 0),
+          username: username || cur.username || "",
+          last_watch_ts: Date.now()
+        };
+      }, (error, committed) => {
+        document.getElementById("timerBarBg").style.display = "none";
+        document.getElementById("watchBtn").disabled = false;
+
+        if (error || !committed) {
+          setStatus("❌ Failed to sync ad progress. Please try again.", "warn");
+          return;
+        }
+
+        setStatus("✅ <b>Ad Watched!</b> +1 added to your progress bar.<br>Click <b>Go to Bot</b> or watch another ad!", "success");
+        document.getElementById("goToBotBtn").style.display = "block";
+      });
+    }
+
+    function goToBot() {
+      if (tg) {
+        tg.close();
+      } else {
+        window.close();
+      }
+    }
+  </script>
+</body>
+</html>
